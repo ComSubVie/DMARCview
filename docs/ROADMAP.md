@@ -1,13 +1,13 @@
 # Roadmap
 
-_Rev 34 · 27 November 2026 · fleet transport status (v1.20.1)_
+_Rev 35 · 14 December 2026 · certificate key display (v1.20.2)_
 
 DMARCView began as a self-hosted answer to **“what happened?”** and grew into a complete
 reporting and operations dashboard: **“is my configuration correct?”**, **“tell me when it
 changes”**, **“why did it change?”**, **“what should I do next?”**, and now **“can I prove what
 changed and who changed it?”**.
 
-**Current development release: v1.20.1.** The mandatory roadmap is complete. What remains is
+**Current development release: v1.20.2.** The mandatory roadmap is complete. What remains is
 optional, trigger-based or deliberately parked work.
 
 ## Delivered

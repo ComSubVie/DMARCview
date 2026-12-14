@@ -1,6 +1,7 @@
 import { ArrowRight, Lock, Server } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { DomainHealth, FleetHealthItem, TransportProbeResult } from "../types";
+import { certificateKeyLabel } from "../lib/cert";
 import { relativeTime } from "../lib/format";
 import { Skeleton } from "./ui";
 import { expiryTone, statusClass } from "./health-ui";
@@ -20,7 +21,7 @@ function ProbeRow({ probe }: { probe: TransportProbeResult }) {
           title={String(probe.details?.dane_detail ?? "") || undefined}
         >
           {probe.error ??
-            `${probe.tls_version ?? "TLS"}${
+            `${probe.tls_version ?? "TLS"} · ${certificateKeyLabel(probe.details)}${
               probe.dane_status === "match"
                 ? " · DANE"
                 : probe.dane_status === "unvalidated"

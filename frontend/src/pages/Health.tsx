@@ -15,6 +15,7 @@ import { CheckIcon, expiryTone, overallMeta, statusClass, statusMeta } from "../
 import { DnsDiffCard } from "../components/DnsDiffCard";
 import { ExpectedSourcesCard } from "../components/ExpectedSourcesCard";
 import { Badge, EmptyState, Skeleton } from "../components/ui";
+import { certificateKeyLabel } from "../lib/cert";
 import { dateTime, relativeTime } from "../lib/format";
 import { useData } from "../state";
 import type { DomainHealth, FleetHealthItem, HealthCheckResult } from "../types";
@@ -843,6 +844,7 @@ export function HealthPage() {
                     <th>Target</th>
                     <th>Status</th>
                     <th className="hide-sm">TLS</th>
+                    <th className="hide-sm">Key</th>
                     <th className="center">Expires</th>
                     <th className="hide-sm">Chain</th>
                     <th className="hide-sm">DANE</th>
@@ -876,6 +878,7 @@ export function HealthPage() {
                         </Badge>
                       </td>
                       <td className="hide-sm tiny">{probe.tls_version ?? "—"}</td>
+                      <td className="hide-sm tiny">{certificateKeyLabel(probe.details)}</td>
                       <td className="center">
                         <span className={`probe-days ${statusClass(expiryTone(probe.days_left))}`}>
                           {probe.days_left === null ? "—" : `${probe.days_left}d`}
