@@ -5,8 +5,8 @@ description = "Self-hosted DMARC and TLS-RPT reporting dashboard for Stalwart"
 license = { text = "MIT" }
 requires-python = ">=3.11"
 dependencies = [
-  "fastapi==0.165.1",
-  "uvicorn[standard]==0.55.0",
+  "fastapi==0.168.0",
+  "uvicorn[standard]==0.56.0",
   "sqlmodel==0.0.50",
   "sqlalchemy==2.1.10",
   "httpx==0.29.0",
