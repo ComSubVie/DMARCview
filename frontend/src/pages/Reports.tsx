@@ -12,6 +12,7 @@ import { useSearchParams } from "react-router-dom";
 import { api, ApiError, rawReportUrl } from "../api";
 import { Drawer } from "../components/Drawer";
 import { Badge, CheckCell, CopyButton, EmptyState, Skeleton } from "../components/ui";
+import { reporterWarnings } from "../lib/dmarc";
 import { dateTime, formatNumber, longDate, shortDate } from "../lib/format";
 import { useData } from "../state";
 import type { ReportDetail, ReportsPage as ReportsPageData, ReportRow } from "../types";
@@ -23,12 +24,33 @@ function SourceChip({ source }: { source: string }) {
 
 function RecordSignatureDetail({
   record,
+  policyP,
 }: {
   record: ReportDetail["records"][number];
+  policyP: string | null;
 }) {
   const passing = record.dkim_entries.filter((entry) => entry.result === "pass").length;
+  const warnings = reporterWarnings(record, policyP);
   return (
     <div className="record-detail">
+      <div className="record-dmarc-line">
+        <span>
+          DMARC alignment: SPF <b>{record.spf}</b> · DKIM <b>{record.dkim}</b>
+        </span>
+        <span className="tiny muted">
+          Raw authentication results are shown below; they are not alignment results.
+        </span>
+      </div>
+      {warnings.length > 0 ? (
+        <div className="record-warnings" role="status">
+          <strong>Reporter warnings</strong>
+          <ul>
+            {warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <div className="record-detail-grid">
         <div>
           <span className="record-detail-label">Envelope from</span>
@@ -49,7 +71,7 @@ function RecordSignatureDetail({
       </div>
       <div className="signature-section">
         <div className="record-detail-label">
-          DKIM signatures — {passing} of {record.dkim_entries.length} passing
+          DKIM authentication results (raw) — {passing} of {record.dkim_entries.length} passing
         </div>
         {record.dkim_entries.length === 0 ? (
           <p className="tiny muted">The reporter did not include per-signature DKIM details.</p>
@@ -67,13 +89,20 @@ function RecordSignatureDetail({
             ))}
           </div>
         )}
+        {record.dkim_entries.some((entry) => entry.result === "policy") ? (
+          <p className="tiny muted signature-help">
+            <code>policy</code> is a receiver-local DKIM result (RFC 8601), not your DMARC policy.
+            It means the message was signed but the receiver rejected the signature under its own
+            policy.
+          </p>
+        ) : null}
         <p className="tiny muted signature-help">
           DMARC passes when at least one aligned DKIM signature validates; a failed extra
           signature does not fail DMARC by itself.
         </p>
       </div>
       <div className="signature-section">
-        <div className="record-detail-label">SPF results</div>
+        <div className="record-detail-label">SPF authentication results (raw)</div>
         {record.spf_entries.length === 0 ? (
           <p className="tiny muted">The reporter did not include per-domain SPF details.</p>
         ) : (
@@ -262,10 +291,10 @@ function ReportDrawer({ id, onClose }: { id: number; onClose: () => void }) {
                     <span className="tiny">{record.disposition ?? "none"}</span>
                   </td>
                   <td className="center">
-                    <CheckCell state={record.spf === "pass" ? "pass" : "fail"} label="SPF" />
+                    <CheckCell state={record.spf === "pass" ? "pass" : "fail"} label="DMARC SPF" />
                   </td>
                   <td className="center">
-                    <CheckCell state={record.dkim === "pass" ? "pass" : "fail"} label="DKIM" />
+                    <CheckCell state={record.dkim === "pass" ? "pass" : "fail"} label="DMARC DKIM" />
                   </td>
                   <td className="hide-sm">
                     <span className="tiny" style={{ fontFamily: "var(--font-mono)" }}>
@@ -279,7 +308,7 @@ function ReportDrawer({ id, onClose }: { id: number; onClose: () => void }) {
                     {open ? (
                       <tr className="record-detail-row">
                         <td colSpan={8}>
-                          <RecordSignatureDetail record={record} />
+                          <RecordSignatureDetail record={record} policyP={report.policy.p} />
                         </td>
                       </tr>
                     ) : null}

@@ -568,5 +568,8 @@ def test_source_activity_endpoint(auth_client: TestClient):
     assert data["records"]
     record = data["records"][0]
     assert record["header_from"] == "tgm.rocks"
+    assert record["dmarc_dkim"] in {"pass", "fail"}
+    assert record["dmarc_spf"] in {"pass", "fail"}
+    assert record["policy_p"] == "reject"
     assert "dkim_entries" in record
     assert "spf_entries" in record

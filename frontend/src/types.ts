@@ -88,6 +88,9 @@ export interface SourceActivityRecord {
   date: string;
   messages: number;
   aligned: boolean;
+  dmarc_dkim: "pass" | "fail";
+  dmarc_spf: "pass" | "fail";
+  policy_p: string | null;
   disposition: string | null;
   header_from: string | null;
   envelope_from: string | null;

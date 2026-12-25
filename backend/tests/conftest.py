@@ -27,6 +27,7 @@ os.environ["COOKIE_SECURE"] = "false"
 os.environ["HEALTH_CHECKS_ENABLED"] = "false"
 
 import pytest  # noqa: E402
+from datetime import datetime, timezone  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlmodel import Session, SQLModel  # noqa: E402
 
@@ -52,6 +53,24 @@ class StubGeoResolver:
 
     def lookup(self, ip):
         return self.MAPPING.get(ip or "", (None, None))
+
+
+class _ReportClock(datetime):
+    """Keep fixture reports inside the default 30-day analytics window."""
+
+    @classmethod
+    def now(cls, tz=None):
+        fixed = datetime(2026, 12, 17, 12, 0, tzinfo=timezone.utc)
+        return fixed if tz is None else fixed.astimezone(tz)
+
+
+@pytest.fixture(autouse=True)
+def freeze_report_clock(monkeypatch, request):
+    if request.node.path.name not in {"test_api.py", "test_export.py", "test_share.py"}:
+        yield
+        return
+    monkeypatch.setattr("app.analytics.datetime", _ReportClock)
+    yield
 
 
 @pytest.fixture(autouse=True)

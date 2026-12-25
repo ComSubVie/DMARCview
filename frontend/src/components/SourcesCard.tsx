@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight, ShieldAlert, ShieldCheck } from "lucide-reac
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { Source, SourceActivity } from "../types";
+import { reporterWarnings } from "../lib/dmarc";
 import { formatNumber } from "../lib/format";
 import { Drawer } from "./Drawer";
 import { CheckCell, EmptyState, Skeleton } from "./ui";
@@ -48,7 +49,21 @@ function SourceDetailDrawer({
         </EmptyState>
       ) : (
         <div className="source-records">
-          {data.records.map((record) => (
+          {data.records.map((record) => {
+            const warnings = reporterWarnings(
+              {
+                spf: record.dmarc_spf,
+                dkim: record.dmarc_dkim,
+                spf_entries: record.spf_entries,
+                dkim_entries: record.dkim_entries,
+                header_from: record.header_from,
+                envelope_from: record.envelope_from,
+                disposition: record.disposition,
+                reason: record.reason,
+              },
+              record.policy_p,
+            );
+            return (
             <div className="source-record" key={`${record.report_id}-${record.messages}`}>
               <div className="source-record-head">
                 <strong>{record.org}</strong>
@@ -57,6 +72,24 @@ function SourceDetailDrawer({
                 </span>
               </div>
               <div className="record-detail">
+                <div className="record-dmarc-line">
+                  <span>
+                    DMARC alignment: SPF <b>{record.dmarc_spf}</b> · DKIM <b>{record.dmarc_dkim}</b>
+                  </span>
+                  <span className="tiny muted">
+                    Raw authentication results are shown below; they are not alignment results.
+                  </span>
+                </div>
+                {warnings.length > 0 ? (
+                  <div className="record-warnings" role="status">
+                    <strong>Reporter warnings</strong>
+                    <ul>
+                      {warnings.map((warning) => (
+                        <li key={warning}>{warning}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
                 <div className="record-detail-grid">
                   <div>
                     <span className="record-detail-label">Header from</span>
@@ -76,7 +109,7 @@ function SourceDetailDrawer({
                   </div>
                 </div>
                 <div className="signature-section">
-                  <div className="record-detail-label">DKIM signatures</div>
+                  <div className="record-detail-label">DKIM authentication results (raw)</div>
                   {record.dkim_entries.length === 0 ? (
                     <p className="tiny muted">No per-signature details reported.</p>
                   ) : (
@@ -86,16 +119,30 @@ function SourceDetailDrawer({
                           <span className={`health-dot ${entry.result === "pass" ? "ok" : "bad"}`} />
                           <code>{entry.domain}</code>
                           <span className="tiny muted">selector {entry.selector}</span>
-                          <span className={`signature-result ${entry.result === "pass" ? "pass" : "fail"}`}>
+                          <span
+                            className={`signature-result ${entry.result === "pass" ? "pass" : "fail"}`}
+                            title={
+                              entry.result === "policy"
+                                ? "Receiver local policy rejected this signature (RFC 8601)"
+                                : `DKIM authentication result: ${entry.result}`
+                            }
+                          >
                             {entry.result}
                           </span>
                         </div>
                       ))}
                     </div>
                   )}
+                  {record.dkim_entries.some((entry) => entry.result === "policy") ? (
+                    <p className="tiny muted signature-help">
+                      <code>policy</code> is a receiver-local DKIM result (RFC 8601), not your DMARC
+                      policy. The message was signed, but the receiver rejected the signature
+                      under its own policy.
+                    </p>
+                  ) : null}
                 </div>
                 <div className="signature-section">
-                  <div className="record-detail-label">SPF results</div>
+                  <div className="record-detail-label">SPF authentication results (raw)</div>
                   {record.spf_entries.length === 0 ? (
                     <p className="tiny muted">No per-domain SPF details reported.</p>
                   ) : (
@@ -123,7 +170,8 @@ function SourceDetailDrawer({
                 ) : null}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </Drawer>
@@ -178,10 +226,10 @@ function SourceRow({ source, onOpen }: { source: Source; onOpen?: () => void }) 
         </span>
       </td>
       <td className="center">
-        <CheckCell state={source.spf} label="SPF" />
+        <CheckCell state={source.spf} label="SPF auth" />
       </td>
       <td className="center">
-        <CheckCell state={source.dkim} label="DKIM" />
+        <CheckCell state={source.dkim} label="DKIM auth" />
       </td>
       <td className="center">
         <CheckCell state={source.dmarc} label="DMARC" />
@@ -292,8 +340,8 @@ export function SourcesCard({
               <th className="hide-sm">IP</th>
               <th className="hide-sm">Country</th>
               <th className="center">Messages</th>
-              <th className="center">SPF</th>
-              <th className="center">DKIM</th>
+              <th className="center">SPF auth</th>
+              <th className="center">DKIM auth</th>
               <th className="center">DMARC</th>
               <th />
             </tr>
@@ -361,9 +409,9 @@ export function SourcesCard({
           </tbody>
         </table>
         <p className="legend">
-          <b>Each cell shows two things.</b> First, whether the check succeeded — ✓ it did, ✗ it
-          didn’t. Second, whose domain the check was for: DMARC only counts a message as verified
-          when the aligned check passes for your domain. Amber cells mean mixed results across the
+          <b>SPF auth and DKIM auth are raw receiver results.</b> DMARC only counts a message as
+          verified when an aligned check passes for your domain. Open a source to compare the raw
+          results with the reporter’s DMARC alignment. Amber cells mean mixed results across the
           source’s messages. Hover any cell for its exact state.
         </p>
       </div>

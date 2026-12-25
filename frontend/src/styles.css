@@ -4352,3 +4352,30 @@ table.data td.right {
 .fleet-transport.warn {
   color: #b54708;
 }
+
+.record-dmarc-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f5f8fc;
+  font-size: 11px;
+}
+
+.record-warnings {
+  padding: 9px 11px;
+  border: 1px solid #fedf89;
+  border-radius: 8px;
+  background: #fffcf5;
+  color: #93370d;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.record-warnings ul {
+  margin: 5px 0 0 17px;
+  padding: 0;
+}
