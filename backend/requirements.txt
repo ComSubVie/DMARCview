@@ -8,5 +8,5 @@ python-multipart==0.0.34
 maxminddb==3.3.0
 alembic==1.20.1
 dnspython==2.9.2
-cryptography==50.0.2
+cryptography==51.0.1
 boto3==1.44.19
